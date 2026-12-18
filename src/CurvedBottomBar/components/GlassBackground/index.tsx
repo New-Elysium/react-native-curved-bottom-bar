@@ -1,6 +1,6 @@
 import React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { Platform, View } from 'react-native';
+import { Platform, View, processColor } from 'react-native';
 
 /**
  * Optional integration with Apple's Liquid Glass effect introduced in iOS 26.
@@ -10,9 +10,10 @@ import { Platform, View } from 'react-native';
  * platform is not iOS, or when the running iOS version is below 26, this
  * component falls back to a plain `View` so behaviour is unchanged.
  *
- * Consumers opt in via the `enableGlassEffect` prop on the navigator. When the
- * effect is active they will typically also want to pass `bgColor="transparent"`
- * so the SVG fill does not occlude the glass material underneath.
+ * Consumers opt in via the `glassEffectEnabled` prop on the navigator. When
+ * the effect is active an opaque `bgColor` is automatically rendered
+ * translucent (see `applyGlassAlpha`) so the SVG fill does not occlude the
+ * glass material underneath.
  */
 export type GlassEffectStyle = 'regular' | 'clear';
 
@@ -65,6 +66,38 @@ export const isLiquidGlassAvailable = (): boolean =>
  */
 export const getGlassViewImpl = (): GlassViewComponent | undefined =>
   GlassViewImpl;
+
+/**
+ * Makes an opaque color translucent so the SVG `bgColor` fill does not sit on
+ * top of the Liquid Glass material and hide it.
+ *
+ * Accepts any React Native color format (`processColor`-parseable: hex,
+ * `rgb()`/`rgba()`, named colors, `hsl()`, ...). The rules are:
+ * - fully transparent colors are returned unchanged;
+ * - colors with an explicit alpha in (0, 1) are preserved as-is (the user
+ *   already chose a translucency);
+ * - opaque colors are re-emitted as `rgba(r, g, b, 0.15)`;
+ * - unparseable values are returned unchanged.
+ */
+export const applyGlassAlpha = (color: string): string => {
+  const parsed = processColor(color);
+  if (typeof parsed !== 'number') {
+    return color;
+  }
+  // processColor returns a signed 32-bit ARGB integer; normalize to unsigned
+  // and extract the channels arithmetically (bitwise ops trip `no-bitwise`).
+  const argb = parsed < 0 ? parsed + 0x100000000 : parsed;
+  const a = Math.floor(argb / 0x1000000);
+  const r = Math.floor(argb / 0x10000) % 0x100;
+  const g = Math.floor(argb / 0x100) % 0x100;
+  const b = argb % 0x100;
+  // Fully transparent, or an explicit user translucency: keep as-is.
+  if (a === 0 || (a > 0 && a < 255)) {
+    return color;
+  }
+  // Opaque: re-emit with a light tint so the glass shows through.
+  return `rgba(${r}, ${g}, ${b}, 0.15)`;
+};
 
 const GlassBackground: React.FC<GlassBackgroundProps> = ({
   enabled,

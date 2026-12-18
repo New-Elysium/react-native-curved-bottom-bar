@@ -21,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { scale } from 'react-native-size-scaling';
 import Animated, {
   useSharedValue,
@@ -32,7 +33,10 @@ import { useDeviceOrientation } from '../../../useDeviceOrientation';
 import { getPathDown } from '../../utils/pathDown';
 import { getPathUp } from '../../utils/pathUp';
 import { CurvedViewExpoComponent } from '../CurvedView/curvedViewExpo';
-import GlassBackground from '../GlassBackground';
+import GlassBackground, {
+  applyGlassAlpha,
+  isLiquidGlassAvailable,
+} from '../GlassBackground';
 import GlassTabPill from '../GlassTabPill';
 import type { ICurvedBottomBarRef, NavigatorBottomBarProps } from './model';
 import { styles } from './styles';
@@ -67,7 +71,7 @@ const BottomBarComponent = React.forwardRef<
     shadowStyle,
     borderColor = 'gray',
     borderWidth = 0,
-    enableGlassEffect = false,
+    glassEffectEnabled = false,
     glassEffectStyle = 'regular',
     animation = 'fade',
     animationDuration = 250,
@@ -101,6 +105,27 @@ const BottomBarComponent = React.forwardRef<
     glassPillConfig?.borderRadius ?? glassPillHeight / 2;
   const glassPillFallbackColor =
     glassPillConfig?.fallbackColor ?? 'rgba(120,120,128,0.2)';
+
+  // Liquid Glass bar background config (whole-bar glass surface)
+  const glassEffectConfig = glassEffectEnabled
+    ? typeof glassEffectEnabled === 'object'
+      ? glassEffectEnabled
+      : {}
+    : null;
+  const glassEffectRequested = glassEffectConfig !== null;
+  const glassBackgroundActive =
+    glassEffectRequested && isLiquidGlassAvailable();
+  const glassEffectVariant = glassEffectConfig?.style ?? glassEffectStyle;
+  const glassInset = glassEffectConfig?.inset ?? 0;
+  const glassHeightOverride = glassEffectConfig?.height;
+  const glassBorderRadiusOverride = glassEffectConfig?.borderRadius;
+
+  // An opaque `bgColor` fill would sit on top of the Liquid Glass surface and
+  // hide it. When the material is active, force the fill translucent so users
+  // do not need to pass `bgColor="transparent"` manually.
+  const effectiveBgColor = glassBackgroundActive
+    ? applyGlassAlpha(bgColor)
+    : bgColor;
 
   const [itemLeft, setItemLeft] = useState<any[]>([]);
   const [itemRight, setItemRight] = useState<any[]>([]);
@@ -488,7 +513,16 @@ const BottomBarComponent = React.forwardRef<
         >
           {glassPillEnabled && (
             // Rendered before the tab buttons so the pill sits behind them.
-            <View style={styles.glassPillContainer} pointerEvents="none">
+            // The container is clamped to the tab-row height (not `main`'s
+            // full height, which the overflowing circle button can inflate)
+            // so the pill stays centered behind the icon + label.
+            <View
+              style={[
+                styles.glassPillContainer,
+                { height: scale(getTabbarHeight) },
+              ]}
+              pointerEvents="none"
+            >
               <Animated.View
                 style={[styles.glassPillTrack, indicatorAnimatedStyle]}
               >
@@ -506,7 +540,7 @@ const BottomBarComponent = React.forwardRef<
             <View
               style={[
                 styles.indicatorContainer,
-                { bottom: indicatorBottomOffset },
+                { height: scale(getTabbarHeight) },
               ]}
               pointerEvents="none"
             >
@@ -517,6 +551,7 @@ const BottomBarComponent = React.forwardRef<
                     backgroundColor: indicatorColor,
                     height: indicatorHeight,
                     borderRadius: indicatorBorderRadius,
+                    bottom: indicatorBottomOffset,
                   },
                   indicatorAnimatedStyle,
                 ]}
@@ -530,6 +565,7 @@ const BottomBarComponent = React.forwardRef<
       maxWidth,
       renderPosition,
       type,
+      getTabbarHeight,
       glassPillEnabled,
       glassPillStyle,
       glassPillHeight,
@@ -550,18 +586,42 @@ const BottomBarComponent = React.forwardRef<
         return null;
       }
 
+      // Auto-fit the glass surface to the curved bar: it fills the bar bounds
+      // with top corners following `borderTopLeftRight`. For `type === 'UP'`
+      // the top 30px of the container is the notch hump, so the surface is
+      // anchored below the shoulders by default.
+      const glassBackgroundStyle: StyleProp<ViewStyle> = glassEffectRequested
+        ? {
+            position: 'absolute',
+            bottom: scale(glassInset),
+            left: scale(glassInset),
+            right: scale(glassInset),
+            ...(glassHeightOverride != null
+              ? { height: scale(glassHeightOverride) }
+              : {
+                  top: (type === 'UP' ? scale(30) : 0) + scale(glassInset),
+                }),
+            borderTopLeftRadius: scale(
+              glassBorderRadiusOverride ?? (borderTopLeftRight ? 20 : 0)
+            ),
+            borderTopRightRadius: scale(
+              glassBorderRadiusOverride ?? (borderTopLeftRight ? 20 : 0)
+            ),
+          }
+        : StyleSheet.absoluteFill;
+
       return (
         <View style={[styles.container, style]}>
           <GlassBackground
-            enabled={enableGlassEffect}
-            glassEffectStyle={glassEffectStyle}
-            style={StyleSheet.absoluteFill}
+            enabled={glassEffectRequested}
+            glassEffectStyle={glassEffectVariant}
+            style={glassBackgroundStyle}
           />
           <CurvedViewExpoComponent
             style={shadowStyle}
             width={maxWidth}
             height={scale(getTabbarHeight) + (type === 'DOWN' ? 0 : scale(30))}
-            bgColor={bgColor}
+            bgColor={effectiveBgColor}
             path={d}
             borderColor={borderColor}
             borderWidth={borderWidth}
@@ -572,11 +632,15 @@ const BottomBarComponent = React.forwardRef<
     },
     [
       _renderTabContainer,
-      bgColor,
+      effectiveBgColor,
+      glassBorderRadiusOverride,
+      glassEffectRequested,
+      glassEffectVariant,
+      glassHeightOverride,
+      glassInset,
+      borderTopLeftRight,
       d,
-      enableGlassEffect,
       getTabbarHeight,
-      glassEffectStyle,
       isShow,
       maxWidth,
       shadowStyle,

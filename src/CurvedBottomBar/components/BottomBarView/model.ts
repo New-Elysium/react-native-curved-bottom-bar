@@ -37,6 +37,30 @@ export interface GlassTabEffectConfig {
 }
 
 /**
+ * Configuration for the Liquid Glass bar background (see the
+ * `glassEffectEnabled` prop).
+ */
+export interface GlassEffectConfig {
+  /** Variant of the Liquid Glass material. Overrides `glassEffectStyle`. */
+  style?: GlassEffectStyle;
+  /**
+   * Height of the glass surface in unscaled pixels. Defaults to the full
+   * tab-bar height (bottom-anchored). Use when the auto-fit needs adjusting.
+   */
+  height?: number;
+  /**
+   * Inset of the glass surface from the bar edges in unscaled pixels,
+   * applied to left, right, bottom and top. Defaults to `0`.
+   */
+  inset?: number;
+  /**
+   * Top corner radius of the glass surface in unscaled pixels. Defaults to
+   * `scale(20)` when `borderTopLeftRight` is set, `0` otherwise.
+   */
+  borderRadius?: number;
+}
+
+/**
  * Props for CurvedBottomBar.Navigator and CurvedBottomBarExpo.Navigator.
  *
  * height is clamped to [50, 90] and circleWidth to [50, 60] at runtime;
@@ -60,14 +84,22 @@ export interface NavigatorBottomBarProps {
   renderCircle: (props: CircleRenderProps) => React.ReactElement;
   tabBar?: (props: CircleRenderProps) => React.ReactElement;
   /**
-   * Opt-in to Apple's Liquid Glass material (iOS 26+). Requires the optional
-   * peer dependency `expo-glass-effect`. On unsupported platforms / versions
-   * this is a no-op and the tab bar renders with its normal background.
-   * When enabling, consider passing `bgColor="transparent"` so the SVG fill
-   * does not occlude the glass underneath.
+   * Opt-in to Apple's Liquid Glass material (iOS 26+) for the whole bar
+   * background. Requires the optional peer dependency `expo-glass-effect`.
+   * On unsupported platforms / versions this is a no-op and the tab bar
+   * renders with its normal background.
+   *
+   * Pass `true` for an automatic fit: the glass surface is sized to the bar
+   * bounds (top corners follow `borderTopLeftRight`) and an opaque `bgColor`
+   * is automatically rendered translucent so the glass shows through — no
+   * manual `bgColor="transparent"` needed. Pass an object to fine-tune the
+   * surface's size and shape (see `GlassEffectConfig`).
    */
-  enableGlassEffect?: boolean;
-  /** Variant of the Liquid Glass material to use. Defaults to `'regular'`. */
+  glassEffectEnabled?: boolean | GlassEffectConfig;
+  /**
+   * Variant of the Liquid Glass material to use. Defaults to `'regular'`.
+   * Ignored when `glassEffectEnabled` is an object with an explicit `style`.
+   */
   glassEffectStyle?: GlassEffectStyle;
   /**
    * Animation type for tab transitions. Defaults to `'fade'`. Set to `'none'`
@@ -99,7 +131,7 @@ export interface NavigatorBottomBarProps {
    * The native material requires the optional peer dependency
    * `expo-glass-effect` and iOS 26+. On unsupported platforms the pill falls
    * back to a translucent `View` (see `fallbackColor`), so the effect
-   * degrades gracefully. This prop is independent of `enableGlassEffect`,
+   * degrades gracefully. This prop is independent of `glassEffectEnabled`,
    * which applies the glass material to the whole bar background.
    */
   glassTabEffect?: boolean | GlassTabEffectConfig;

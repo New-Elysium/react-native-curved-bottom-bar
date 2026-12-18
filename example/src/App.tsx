@@ -48,7 +48,7 @@ const RenderScreen: React.FC<IRenderScreen> = (props) => {
       <Button title="Position Center" onPress={onCenter} />
       <Button title="Position Right" onPress={onRight} />
       <Button
-        title={`Glass Tab Effect: ${glassEnabled ? 'On' : 'Off'}`}
+        title={`Liquid Glass: ${glassEnabled ? 'On' : 'Off'}`}
         onPress={onToggleGlass}
       />
     </View>
@@ -124,6 +124,7 @@ const ThemeScreen = () => {
           borderWidth={0.5}
           borderTopLeftRight
           initialRouteName="Home"
+          glassEffectEnabled={glassEnabled}
           glassTabEffect={glassEnabled}
           renderCircle={({ routeName, selectedTab, navigate }) => (
             <TouchableOpacity

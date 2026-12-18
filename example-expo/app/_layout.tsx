@@ -38,7 +38,7 @@ function CenterButton({
 
 function HomeScreen() {
   return (
-    <View style={[styles.screen, { backgroundColor: '#FFF9F0' }]}>
+    <View style={[styles.screen, styles.screenHome]}>
       <Ionicons name="home" size={64} color="#FF6B6B" />
       <Text style={styles.screenTitle}>Home</Text>
       <Text style={styles.screenSubtitle}>
@@ -50,7 +50,7 @@ function HomeScreen() {
 
 function SearchScreen() {
   return (
-    <View style={[styles.screen, { backgroundColor: '#F0F9FF' }]}>
+    <View style={[styles.screen, styles.screenSearch]}>
       <Ionicons name="search" size={64} color="#4ECDC4" />
       <Text style={styles.screenTitle}>Search</Text>
       <Text style={styles.screenSubtitle}>
@@ -62,7 +62,7 @@ function SearchScreen() {
 
 function NotificationsScreen() {
   return (
-    <View style={[styles.screen, { backgroundColor: '#F5F0FF' }]}>
+    <View style={[styles.screen, styles.screenNotifications]}>
       <Ionicons name="notifications" size={64} color="#9B59B6" />
       <Text style={styles.screenTitle}>Notifications</Text>
       <Text style={styles.screenSubtitle}>
@@ -74,7 +74,7 @@ function NotificationsScreen() {
 
 function ProfileScreen() {
   return (
-    <View style={[styles.screen, { backgroundColor: '#FFF0F5' }]}>
+    <View style={[styles.screen, styles.screenProfile]}>
       <Ionicons name="person" size={64} color="#E91E63" />
       <Text style={styles.screenTitle}>Profile</Text>
       <Text style={styles.screenSubtitle}>
@@ -82,6 +82,10 @@ function ProfileScreen() {
       </Text>
     </View>
   );
+}
+
+function EmptyScreen() {
+  return null;
 }
 
 export default function RootLayout() {
@@ -99,8 +103,10 @@ export default function RootLayout() {
           initialRouteName="home"
           animation="fade"
           animationDuration={300}
+          glassEffectEnabled
           glassTabEffect={{ height: 40 }}
           renderCircle={(props) => <CenterButton {...props} />}
+          // eslint-disable-next-line react/no-unstable-nested-components
           tabBar={({ routeName, selectedTab, navigate }) => {
             const icons = TAB_ICONS[routeName] ?? TAB_ICONS.home;
             const isActive = selectedTab === routeName;
@@ -139,7 +145,7 @@ export default function RootLayout() {
           />
           <CurvedBottomBarExpo.Screen
             name="center"
-            component={() => null}
+            component={EmptyScreen}
             position="CIRCLE"
           />
           <CurvedBottomBarExpo.Screen
@@ -167,6 +173,18 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  screenHome: {
+    backgroundColor: '#FFF9F0',
+  },
+  screenSearch: {
+    backgroundColor: '#F0F9FF',
+  },
+  screenNotifications: {
+    backgroundColor: '#F5F0FF',
+  },
+  screenProfile: {
+    backgroundColor: '#FFF0F5',
   },
   screenTitle: {
     fontSize: 28,

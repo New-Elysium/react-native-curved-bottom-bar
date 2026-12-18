@@ -48,21 +48,22 @@ export const styles = StyleSheet.create({
   },
   indicatorContainer: {
     position: 'absolute',
+    top: 0,
     left: 0,
     right: 0,
-    height: 6,
-    alignItems: 'center',
   },
   indicator: {
     position: 'absolute',
     left: 0,
   },
   glassPillContainer: {
+    // Height is set inline to the tab-row height: `main` can be taller than
+    // the rows (the circle button overflows it via a negative/bottom margin),
+    // so stretching to its bottom would push the pill below the tab content.
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    bottom: 0,
     justifyContent: 'center',
   },
   glassPillTrack: {

@@ -75,8 +75,8 @@ yarn add @react-navigation/native @react-navigation/bottom-tabs react-native-scr
 | screenOptions      | BottomTabNavigationOptions or function                          | No        | Default options for all screens                                                     |
 | backBehavior       | 'firstRoute' \| 'initialRoute' \| 'order' \| 'history' \| 'none' | No      | Behaviour of back button. Default: `'firstRoute'`                                   |
 | implementation     | 'custom' \| 'native'                                            | No        | Tab bar rendering implementation. Default: `'custom'`. Only honored by React Navigation v8; ignored by v7. Keep `'custom'` to render the curved bar. |
-| enableGlassEffect  | Boolean                                                         | No        | Opt-in to Apple's Liquid Glass material on iOS 26+. See "Liquid Glass" below.       |
-| glassEffectStyle   | 'regular' \| 'clear'                                            | No        | Liquid Glass material variant. Default: `'regular'`                                 |
+| glassEffectEnabled | Boolean \| Object                                               | No        | Opt-in to Apple's Liquid Glass bar background on iOS 26+. Pass `true` to auto-fit the bar, or an object to fine-tune (see "Liquid Glass" below). |
+| glassEffectStyle   | 'regular' \| 'clear'                                            | No        | Liquid Glass material variant. Default: `'regular'`. Ignored when the object form of `glassEffectEnabled` sets `style`. |
 | animation          | 'fade' \| 'shift' \| 'none'                                     | No        | Tab transition animation type. Default: `'fade'`                                    |
 | animationDuration  | Number                                                          | No        | Tab transition duration in ms. Default: `250`. Only applies when `animation` ≠ 'none' |
 | animatedIndicator  | Boolean \| { color, height, borderRadius, bottomOffset }         | No        | Animated underline indicator that slides to the active tab                          |
@@ -121,7 +121,7 @@ Things to be aware of when running on **v8**:
   `id` prop (use a parent screen name with `navigation.getParent('ScreenName')`
   instead). On v7 the `id` prop still works; on v8 it is ignored.
 - **`liquid glass` material.** v8 ships its own iOS 26 liquid-glass support via
-  `@callstack/liquid-glass`. This library's separate `enableGlassEffect` prop
+  `@callstack/liquid-glass`. This library's separate `glassEffectEnabled` prop
   (backed by `expo-glass-effect`) remains independent and optional.
 
 If you do not pass `implementation`, it defaults to `'custom'`, which is the
@@ -487,7 +487,7 @@ export default function TabLayout() {
 ## Liquid Glass (iOS 26+)
 
 Apple introduced the **Liquid Glass** material in iOS 26. Pass
-`enableGlassEffect` on the navigator to opt in. The library uses the optional
+`glassEffectEnabled` on the navigator to opt in. The library uses the optional
 peer dependency [`expo-glass-effect`](https://docs.expo.dev/versions/latest/sdk/glass-effect/)
 to render the material; on Android, on iOS < 26, or when `expo-glass-effect`
 is not installed the prop is a no-op and the bar renders normally.
@@ -496,14 +496,39 @@ is not installed the prop is a no-op and the bar renders normally.
 npx expo install expo-glass-effect
 ```
 
+Pass `true` and the glass surface **auto-fits the curved bar**: it is sized to
+the bar bounds, the top corners follow `borderTopLeftRight`, and an opaque
+`bgColor` is automatically rendered translucent so the glass shows through —
+no manual tweaks needed.
+
 ```tsx
 <CurvedBottomBarExpo.Navigator
-  enableGlassEffect
+  glassEffectEnabled             // auto-fit, no other changes needed
   glassEffectStyle="regular"   // or 'clear'
-  bgColor="transparent"        // important: do not occlude the glass material
   // ...other props
 />
 ```
+
+If the auto-fit needs adjusting, pass an object instead:
+
+```tsx
+<CurvedBottomBarExpo.Navigator
+  glassEffectEnabled={{
+    style: 'regular',          // material variant
+    height: 70,                // override the bar height (bottom-anchored)
+    inset: 8,                  // inset from the bar edges (all sides)
+    borderRadius: 24,          // top corner radius override
+  }}
+  // ...other props
+/>
+```
+
+| Option         | Type    | Default                              | Description                                        |
+|----------------|---------|--------------------------------------|----------------------------------------------------|
+| `style`        | String  | `'regular'`                          | Material variant, overrides `glassEffectStyle`.    |
+| `height`       | Number  | full bar height (bottom-anchored)    | Glass surface height in unscaled pixels.          |
+| `inset`        | Number  | `0`                                  | Inset from the bar edges (all sides).              |
+| `borderRadius` | Number  | `scale(20)` with `borderTopLeftRight`, else `0` | Top corner radius.                       |
 
 ### Liquid Glass tab pill (`glassTabEffect`)
 
@@ -521,7 +546,7 @@ the selection effect used in iOS 26 and WhatsApp's glass tab bar.
 - Requires `expo-glass-effect` and iOS 26+ for the native material; on other
   platforms the pill falls back to a translucent `View` (`fallbackColor`),
   so the selection effect still reads everywhere.
-- Independent of `enableGlassEffect` (which applies the glass material to the
+- Independent of `glassEffectEnabled` (which applies the glass material to the
   whole bar background). Both can be combined.
 - The pill animates with a spring and hides when a `CIRCLE` tab is active.
 

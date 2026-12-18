@@ -72,9 +72,10 @@ These are all internal-only changes; the public component API is unchanged.
 - **iOS 26+ Apple Liquid Glass.** A new `GlassBackground` component detects
   iOS ≥ 26 and conditionally wraps the SVG canvas in `GlassView` from
   `expo-glass-effect` (optional peer; falls back to a plain `View` everywhere
-  else). Two new opt-in props are added to the navigator:
-  `enableGlassEffect?: boolean` and `glassEffectStyle?: 'regular' | 'clear'`.
-  Both default to `undefined`, so existing call sites are bit-for-bit
+  else). The navigator gains `glassEffectEnabled?: boolean | GlassEffectConfig`
+  (auto-fits the glass surface to the bar and renders an opaque `bgColor`
+  translucent) plus the `glassEffectStyle?: 'regular' | 'clear'` variant. Both
+  default to `undefined`, so existing call sites are bit-for-bit
   unchanged. Implementing the actual Liquid Glass material requires a native
   package — this PR only lands the typed integration surface.
 

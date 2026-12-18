@@ -48,4 +48,17 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
   },
+  glassPillContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
+  glassPillTrack: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
 });

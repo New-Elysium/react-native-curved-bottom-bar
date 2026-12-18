@@ -42,7 +42,7 @@ function HomeScreen() {
       <Ionicons name="home" size={64} color="#FF6B6B" />
       <Text style={styles.screenTitle}>Home</Text>
       <Text style={styles.screenSubtitle}>
-        Tap other tabs to see smooth indicator animation
+        Liquid Glass pill follows the active tab (iOS 26+)
       </Text>
     </View>
   );
@@ -54,7 +54,7 @@ function SearchScreen() {
       <Ionicons name="search" size={64} color="#4ECDC4" />
       <Text style={styles.screenTitle}>Search</Text>
       <Text style={styles.screenSubtitle}>
-        Animated indicator slides smoothly
+        Glass pill slides behind the selected tab
       </Text>
     </View>
   );
@@ -66,7 +66,7 @@ function NotificationsScreen() {
       <Ionicons name="notifications" size={64} color="#9B59B6" />
       <Text style={styles.screenTitle}>Notifications</Text>
       <Text style={styles.screenSubtitle}>
-        Spring-based animation with Reanimated
+        Native Liquid Glass material on iOS 26+
       </Text>
     </View>
   );
@@ -77,7 +77,9 @@ function ProfileScreen() {
     <View style={[styles.screen, { backgroundColor: '#FFF0F5' }]}>
       <Ionicons name="person" size={64} color="#E91E63" />
       <Text style={styles.screenTitle}>Profile</Text>
-      <Text style={styles.screenSubtitle}>No extra animation code needed</Text>
+      <Text style={styles.screenSubtitle}>
+        Falls back to a translucent pill elsewhere
+      </Text>
     </View>
   );
 }
@@ -87,75 +89,70 @@ export default function RootLayout() {
     <View style={styles.container}>
       <NavigationContainer>
         <CurvedBottomBarExpo.Navigator
-        type="DOWN"
-        circlePosition="CENTER"
-        height={60}
-        circleWidth={55}
-        bgColor="white"
-        borderTopLeftRight
-        shadowStyle={styles.shadow}
-        initialRouteName="home"
-        animation="fade"
-        animationDuration={300}
-        animatedIndicator={{
-          color: '#FF6B6B',
-          height: 3,
-          borderRadius: 1.5,
-          bottomOffset: 8,
-        }}
-        renderCircle={(props) => <CenterButton {...props} />}
-        tabBar={({ routeName, selectedTab, navigate }) => {
-          const icons = TAB_ICONS[routeName] ?? TAB_ICONS.home;
-          const isActive = selectedTab === routeName;
+          type="DOWN"
+          circlePosition="CENTER"
+          height={60}
+          circleWidth={55}
+          bgColor="white"
+          borderTopLeftRight
+          shadowStyle={styles.shadow}
+          initialRouteName="home"
+          animation="fade"
+          animationDuration={300}
+          glassTabEffect={{ height: 40 }}
+          renderCircle={(props) => <CenterButton {...props} />}
+          tabBar={({ routeName, selectedTab, navigate }) => {
+            const icons = TAB_ICONS[routeName] ?? TAB_ICONS.home;
+            const isActive = selectedTab === routeName;
 
-          return (
-            <TouchableOpacity
-              style={styles.tabBar}
-              onPress={() => navigate(routeName)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.tabIconContainer}>
-                <Ionicons
-                  name={isActive ? icons.iconActive : icons.icon}
-                  size={24}
-                  color={isActive ? '#FF6B6B' : '#8E8E93'}
-                />
-                <Text
-                  style={[styles.tabLabel, isActive && styles.tabLabelActive]}
-                >
-                  {routeName.charAt(0).toUpperCase() + routeName.slice(1)}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        }}
-      >
-        <CurvedBottomBarExpo.Screen
-          name="home"
-          component={HomeScreen}
-          position="LEFT"
-        />
-        <CurvedBottomBarExpo.Screen
-          name="search"
-          component={SearchScreen}
-          position="LEFT"
-        />
-        <CurvedBottomBarExpo.Screen
-          name="center"
-          component={() => null}
-          position="CIRCLE"
-        />
-        <CurvedBottomBarExpo.Screen
-          name="notifications"
-          component={NotificationsScreen}
-          position="RIGHT"
-        />
-        <CurvedBottomBarExpo.Screen
-          name="profile"
-          component={ProfileScreen}
-          position="RIGHT"
-        />
-      </CurvedBottomBarExpo.Navigator>
+            return (
+              <TouchableOpacity
+                style={styles.tabBar}
+                onPress={() => navigate(routeName)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.tabIconContainer}>
+                  <Ionicons
+                    name={isActive ? icons.iconActive : icons.icon}
+                    size={24}
+                    color={isActive ? '#FF6B6B' : '#8E8E93'}
+                  />
+                  <Text
+                    style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                  >
+                    {routeName.charAt(0).toUpperCase() + routeName.slice(1)}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
+        >
+          <CurvedBottomBarExpo.Screen
+            name="home"
+            component={HomeScreen}
+            position="LEFT"
+          />
+          <CurvedBottomBarExpo.Screen
+            name="search"
+            component={SearchScreen}
+            position="LEFT"
+          />
+          <CurvedBottomBarExpo.Screen
+            name="center"
+            component={() => null}
+            position="CIRCLE"
+          />
+          <CurvedBottomBarExpo.Screen
+            name="notifications"
+            component={NotificationsScreen}
+            position="RIGHT"
+          />
+          <CurvedBottomBarExpo.Screen
+            name="profile"
+            component={ProfileScreen}
+            position="RIGHT"
+          />
+        </CurvedBottomBarExpo.Navigator>
       </NavigationContainer>
     </View>
   );

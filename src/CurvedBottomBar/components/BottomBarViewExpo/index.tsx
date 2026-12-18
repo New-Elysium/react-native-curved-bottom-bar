@@ -10,6 +10,7 @@ import React, {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -21,16 +22,31 @@ import {
   View,
 } from 'react-native';
 import { scale } from 'react-native-size-scaling';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useDeviceOrientation } from '../../../useDeviceOrientation';
 import { getPathDown } from '../../utils/pathDown';
 import { getPathUp } from '../../utils/pathUp';
 import { CurvedViewExpoComponent } from '../CurvedView/curvedViewExpo';
 import GlassBackground from '../GlassBackground';
+import GlassTabPill from '../GlassTabPill';
 import type { ICurvedBottomBarRef, NavigatorBottomBarProps } from './model';
 import { styles } from './styles';
 const { width: maxW } = Dimensions.get('window');
 
 const Tab = createBottomTabNavigator();
+
+const INDICATOR_SPRING_CONFIG = {
+  damping: 18,
+  stiffness: 180,
+  mass: 0.6,
+};
+
+type TabPosition = { x: number; width: number };
 
 const BottomBarComponent = React.forwardRef<
   ICurvedBottomBarRef,
@@ -55,7 +71,36 @@ const BottomBarComponent = React.forwardRef<
     glassEffectStyle = 'regular',
     animation = 'fade',
     animationDuration = 250,
+    animatedIndicator,
+    glassTabEffect,
   } = props;
+
+  // Animated indicator config
+  const indicatorConfig = animatedIndicator
+    ? typeof animatedIndicator === 'object'
+      ? animatedIndicator
+      : {}
+    : null;
+
+  const indicatorColor = indicatorConfig?.color ?? '#FF6B6B';
+  const indicatorHeight = indicatorConfig?.height ?? 3;
+  const indicatorBorderRadius = indicatorConfig?.borderRadius ?? 2;
+  const indicatorBottomOffset = indicatorConfig?.bottomOffset ?? 4;
+
+  // Liquid Glass pill config (behind the active tab)
+  const glassPillConfig = glassTabEffect
+    ? typeof glassTabEffect === 'object'
+      ? glassTabEffect
+      : {}
+    : null;
+
+  const glassPillEnabled = glassPillConfig !== null;
+  const glassPillStyle = glassPillConfig?.style ?? 'regular';
+  const glassPillHeight = glassPillConfig?.height ?? 36;
+  const glassPillBorderRadius =
+    glassPillConfig?.borderRadius ?? glassPillHeight / 2;
+  const glassPillFallbackColor =
+    glassPillConfig?.fallbackColor ?? 'rgba(120,120,128,0.2)';
 
   const [itemLeft, setItemLeft] = useState<any[]>([]);
   const [itemRight, setItemRight] = useState<any[]>([]);
@@ -63,6 +108,60 @@ const BottomBarComponent = React.forwardRef<
   const [isShow, setIsShow] = useState(true);
   const children = props?.children as any[];
   const orientation = useDeviceOrientation();
+
+  // --- Active-tab indicator / glass pill state ------------------------------
+  // The active nav index and the last index we animated to are tracked in
+  // refs (not state) so updating them from the tab bar's render callback
+  // never triggers setState-during-render.
+  const activeNavIndexRef = useRef<number>(-1);
+  const lastAnimatedIndexRef = useRef<number>(-1);
+
+  // Absolute (bar-relative) tab positions, keyed by navigation index.
+  const tabPositionsRef = useRef<Record<number, TabPosition>>({});
+  // Row x-offset within the bar, keyed by row key ('left' | 'right' | 'merged').
+  const rowOffsetsRef = useRef<Record<string, number>>({});
+  // Row-relative tab layouts, keyed by row key -> route name.
+  const tabLocalLayoutsRef = useRef<
+    Record<string, Record<string, TabPosition>>
+  >({});
+
+  const indicatorX = useSharedValue(0);
+  const indicatorW = useSharedValue(60);
+  // Starts hidden; revealed once the pill/indicator has snapped to the
+  // active tab (also fades out when the circle button is the active tab).
+  const indicatorOpacity = useSharedValue(0);
+
+  // Route name -> navigation index, built from children order (which is the
+  // order Tab.Screen entries — and therefore state.routes — are created in).
+  // Using names instead of synthetic row indices keeps indicator positions
+  // correct for every circlePosition arrangement.
+  const nameToNavIndex = useMemo(() => {
+    const map: Record<string, number> = {};
+    children?.forEach((child: any, index: number) => {
+      const name = child?.props?.name;
+      if (typeof name === 'string') {
+        map[name] = index;
+      }
+    });
+    return map;
+  }, [children]);
+
+  const circleTabName = useMemo(
+    () =>
+      children?.filter(
+        (e: any) =>
+          e?.props?.position === 'CIRCLE' || e?.props?.position === 'CENTER'
+      )[0]?.props?.name,
+    [children]
+  );
+
+  // Hoisted (rather than inline in render callbacks) so hook order stays
+  // stable regardless of which features are enabled.
+  const indicatorAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: indicatorX.value }],
+    width: indicatorW.value,
+    opacity: indicatorOpacity.value,
+  }));
 
   useImperativeHandle(ref, () => {
     return { setVisible };
@@ -78,6 +177,84 @@ const BottomBarComponent = React.forwardRef<
       setMaxWidth(w);
     }
   }, [orientation, width]);
+
+  const snapIndicatorTo = useCallback(
+    (position: TabPosition) => {
+      indicatorX.value = position.x;
+      indicatorW.value = position.width;
+      indicatorOpacity.value = 1;
+    },
+    [indicatorX, indicatorW, indicatorOpacity]
+  );
+
+  const animateIndicatorTo = useCallback(
+    (position: TabPosition) => {
+      indicatorX.value = withSpring(position.x, INDICATOR_SPRING_CONFIG);
+      indicatorW.value = withSpring(position.width, INDICATOR_SPRING_CONFIG);
+      indicatorOpacity.value = withTiming(1, { duration: 150 });
+    },
+    [indicatorX, indicatorW, indicatorOpacity]
+  );
+
+  const hideIndicator = useCallback(() => {
+    indicatorOpacity.value = withTiming(0, { duration: 150 });
+  }, [indicatorOpacity]);
+
+  const applyTabPosition = useCallback(
+    (navIndex: number | undefined, position: TabPosition) => {
+      if (navIndex === undefined) {
+        return;
+      }
+      tabPositionsRef.current[navIndex] = position;
+      // Snap (no spring) when this tab is the active one — e.g. on first
+      // mount or after a row re-layout, so the pill doesn't fly in from x=0.
+      if (activeNavIndexRef.current === navIndex) {
+        snapIndicatorTo(position);
+      }
+    },
+    [snapIndicatorTo]
+  );
+
+  const handleRowLayout = useCallback(
+    (rowKey: string) => (event: any) => {
+      // Rows are 'left'/'right' in CENTER circle mode and 'merged' when the
+      // rows are joined in LEFT/RIGHT circle mode. Tab onLayout x is
+      // row-relative, so the row's own offset must be added to get the
+      // bar-relative position (fixes misplaced indicator for right-row tabs).
+      const { x } = event.nativeEvent.layout;
+      rowOffsetsRef.current[rowKey] = x;
+      const rowTabs = tabLocalLayoutsRef.current[rowKey];
+      if (!rowTabs) {
+        return;
+      }
+      Object.keys(rowTabs).forEach((routeName) => {
+        const local = rowTabs[routeName];
+        if (local) {
+          applyTabPosition(nameToNavIndex[routeName], {
+            x: x + local.x,
+            width: local.width,
+          });
+        }
+      });
+    },
+    [applyTabPosition, nameToNavIndex]
+  );
+
+  const handleTabLayout = useCallback(
+    (rowKey: string, routeName: string) => (event: any) => {
+      const { x, width } = event.nativeEvent.layout;
+      const rowTabs = (tabLocalLayoutsRef.current[rowKey] ??= {});
+      rowTabs[routeName] = { x, width };
+      const rowX = rowOffsetsRef.current[rowKey];
+      if (rowX !== undefined) {
+        applyTabPosition(nameToNavIndex[routeName], {
+          x: rowX + x,
+          width,
+        });
+      }
+    },
+    [applyTabPosition, nameToNavIndex]
+  );
 
   const _renderButtonCenter = useCallback(
     (focusedTab: string, navigate: any) => {
@@ -169,22 +346,34 @@ const BottomBarComponent = React.forwardRef<
   };
 
   const _renderTabIcon = useCallback(
-    (arr: any[], focusedTab: string, navigation: any) => {
+    (arr: any[], focusedTab: string, navigation: any, rowKey: string) => {
       return (
-        <View style={[styles.rowLeft, { height: scale(getTabbarHeight) }]}>
-          {arr.map((item: any, index) => {
+        <View
+          style={[styles.rowLeft, { height: scale(getTabbarHeight) }]}
+          onLayout={handleRowLayout(rowKey)}
+        >
+          {arr.map((item: any) => {
             const routeName: string = item?.props?.name;
+            const onTabLayout = handleTabLayout(rowKey, routeName);
 
             if (tabBar === undefined) {
-              return renderItem({
-                routeName,
-                color: focusedTab === routeName ? 'blue' : 'gray',
-                navigate: navigation.navigate,
-              });
+              return (
+                <View
+                  style={styles.flex1}
+                  key={routeName}
+                  onLayout={onTabLayout}
+                >
+                  {renderItem({
+                    routeName,
+                    color: focusedTab === routeName ? 'blue' : 'gray',
+                    navigate: navigation.navigate,
+                  })}
+                </View>
+              );
             }
 
             return (
-              <View style={styles.flex1} key={index.toString()}>
+              <View style={styles.flex1} key={routeName} onLayout={onTabLayout}>
                 {tabBar({
                   routeName,
                   selectedTab: focusedTab,
@@ -203,13 +392,34 @@ const BottomBarComponent = React.forwardRef<
         </View>
       );
     },
-    [getTabbarHeight, tabBar]
+    [getTabbarHeight, handleRowLayout, handleTabLayout, tabBar]
   );
 
   const renderPosition = useCallback(
     (props: any) => {
       const { state, navigation } = props;
-      const focusedTab = state?.routes[state.index].name;
+      const focusedTab = state?.routes[state.index]?.name;
+      const currentNavIndex = state?.index ?? 0;
+      activeNavIndexRef.current = currentNavIndex;
+
+      if (
+        lastAnimatedIndexRef.current !== currentNavIndex &&
+        (animatedIndicator || glassPillEnabled)
+      ) {
+        lastAnimatedIndexRef.current = currentNavIndex;
+        if (focusedTab === circleTabName) {
+          // The circle button is the active tab — there is no side tab to
+          // highlight, so fade the indicator / glass pill out.
+          hideIndicator();
+        } else {
+          const position = tabPositionsRef.current[currentNavIndex];
+          if (position) {
+            animateIndicatorTo(position);
+          }
+          // Otherwise the tab hasn't been measured yet; its onLayout handler
+          // will snap the indicator into place.
+        }
+      }
 
       if (circlePosition === 'LEFT') {
         return (
@@ -220,7 +430,8 @@ const BottomBarComponent = React.forwardRef<
             {_renderTabIcon(
               [...itemLeft, ...itemRight],
               focusedTab,
-              navigation
+              navigation,
+              'merged'
             )}
           </>
         );
@@ -232,7 +443,8 @@ const BottomBarComponent = React.forwardRef<
             {_renderTabIcon(
               [...itemLeft, ...itemRight],
               focusedTab,
-              navigation
+              navigation,
+              'merged'
             )}
             <View style={{ marginRight: scale(getCircleWidth) / 2 }}>
               {_renderButtonCenter(focusedTab, navigation.navigate)}
@@ -243,17 +455,22 @@ const BottomBarComponent = React.forwardRef<
 
       return (
         <>
-          {_renderTabIcon(itemLeft, focusedTab, navigation)}
+          {_renderTabIcon(itemLeft, focusedTab, navigation, 'left')}
           {_renderButtonCenter(focusedTab, navigation.navigate)}
-          {_renderTabIcon(itemRight, focusedTab, navigation)}
+          {_renderTabIcon(itemRight, focusedTab, navigation, 'right')}
         </>
       );
     },
     [
       _renderButtonCenter,
       _renderTabIcon,
+      animateIndicatorTo,
+      animatedIndicator,
       circlePosition,
+      circleTabName,
       getCircleWidth,
+      glassPillEnabled,
+      hideIndicator,
       itemLeft,
       itemRight,
     ]
@@ -269,11 +486,62 @@ const BottomBarComponent = React.forwardRef<
             type === 'UP' && styles.top30,
           ]}
         >
+          {glassPillEnabled && (
+            // Rendered before the tab buttons so the pill sits behind them.
+            <View style={styles.glassPillContainer} pointerEvents="none">
+              <Animated.View
+                style={[styles.glassPillTrack, indicatorAnimatedStyle]}
+              >
+                <GlassTabPill
+                  glassEffectStyle={glassPillStyle}
+                  height={glassPillHeight}
+                  borderRadius={glassPillBorderRadius}
+                  fallbackColor={glassPillFallbackColor}
+                />
+              </Animated.View>
+            </View>
+          )}
           {renderPosition(props)}
+          {animatedIndicator && (
+            <View
+              style={[
+                styles.indicatorContainer,
+                { bottom: indicatorBottomOffset },
+              ]}
+              pointerEvents="none"
+            >
+              <Animated.View
+                style={[
+                  styles.indicator,
+                  {
+                    backgroundColor: indicatorColor,
+                    height: indicatorHeight,
+                    borderRadius: indicatorBorderRadius,
+                  },
+                  indicatorAnimatedStyle,
+                ]}
+              />
+            </View>
+          )}
         </View>
       );
     },
-    [maxWidth, renderPosition, type]
+    [
+      maxWidth,
+      renderPosition,
+      type,
+      glassPillEnabled,
+      glassPillStyle,
+      glassPillHeight,
+      glassPillBorderRadius,
+      glassPillFallbackColor,
+      indicatorAnimatedStyle,
+      animatedIndicator,
+      indicatorBottomOffset,
+      indicatorColor,
+      indicatorHeight,
+      indicatorBorderRadius,
+    ]
   );
 
   const MyTabBar = useCallback(

@@ -24,10 +24,20 @@ interface IRenderScreen {
   onLeft: voidType;
   onCenter: voidType;
   onRight: voidType;
+  onToggleGlass: voidType;
+  glassEnabled: boolean;
 }
 
 const RenderScreen: React.FC<IRenderScreen> = (props) => {
-  const { onDown, onUp, onLeft, onCenter, onRight } = props;
+  const {
+    onDown,
+    onUp,
+    onLeft,
+    onCenter,
+    onRight,
+    onToggleGlass,
+    glassEnabled,
+  } = props;
 
   return (
     <View style={styles.screen}>
@@ -37,6 +47,10 @@ const RenderScreen: React.FC<IRenderScreen> = (props) => {
       <Button title="Position Left" onPress={onLeft} />
       <Button title="Position Center" onPress={onCenter} />
       <Button title="Position Right" onPress={onRight} />
+      <Button
+        title={`Glass Tab Effect: ${glassEnabled ? 'On' : 'Off'}`}
+        onPress={onToggleGlass}
+      />
     </View>
   );
 };
@@ -47,21 +61,22 @@ const ThemeScreen = () => {
   const [position, setposition] = useState<'LEFT' | 'CENTER' | 'RIGHT'>(
     'CENTER'
   );
+  const [glassEnabled, setGlassEnabled] = useState(true);
 
   const _renderIcon = (routeName: string, selectedTab: string) => {
     let icon = '';
 
     switch (routeName) {
-      case 'Tab1':
-        icon = 'ios-home-outline';
+      case 'Home':
+        icon = 'home-outline';
         break;
-      case 'Tab2':
-        icon = 'apps-outline';
+      case 'Search':
+        icon = 'search-outline';
         break;
-      case 'Tab3':
-        icon = 'bar-chart-outline';
+      case 'Notifications':
+        icon = 'notifications-outline';
         break;
-      case 'Tab4':
+      case 'Profiles':
         icon = 'person-outline';
         break;
     }
@@ -90,6 +105,9 @@ const ThemeScreen = () => {
   const onRight = () => {
     setposition('RIGHT');
   };
+  const onToggleGlass = () => {
+    setGlassEnabled((prev) => !prev);
+  };
 
   const main = useMemo(() => {
     return (
@@ -105,7 +123,8 @@ const ThemeScreen = () => {
           borderColor="gray"
           borderWidth={0.5}
           borderTopLeftRight
-          initialRouteName="title1"
+          initialRouteName="Home"
+          glassTabEffect={glassEnabled}
           renderCircle={({ routeName, selectedTab, navigate }) => (
             <TouchableOpacity
               style={[type === 'DOWN' ? styles.btnCircle : styles.btnCircleUp]}
@@ -132,7 +151,7 @@ const ThemeScreen = () => {
           }}
         >
           <CurvedBottomBar.Screen
-            name="Tab1"
+            name="Home"
             position="LEFT"
             component={() => (
               <RenderScreen
@@ -141,11 +160,13 @@ const ThemeScreen = () => {
                 onLeft={onLeft}
                 onCenter={onCenter}
                 onRight={onRight}
+                onToggleGlass={onToggleGlass}
+                glassEnabled={glassEnabled}
               />
             )}
           />
           <CurvedBottomBar.Screen
-            name="Tab2"
+            name="Search"
             component={() => (
               <RenderScreen
                 onDown={onDown}
@@ -153,6 +174,8 @@ const ThemeScreen = () => {
                 onLeft={onLeft}
                 onCenter={onCenter}
                 onRight={onRight}
+                onToggleGlass={onToggleGlass}
+                glassEnabled={glassEnabled}
               />
             )}
             position="LEFT"
@@ -166,12 +189,14 @@ const ThemeScreen = () => {
                 onLeft={onLeft}
                 onCenter={onCenter}
                 onRight={onRight}
+                onToggleGlass={onToggleGlass}
+                glassEnabled={glassEnabled}
               />
             )}
             position="CIRCLE"
           />
           <CurvedBottomBar.Screen
-            name="Tab3"
+            name="Notifications"
             position="RIGHT"
             component={() => (
               <RenderScreen
@@ -180,11 +205,13 @@ const ThemeScreen = () => {
                 onLeft={onLeft}
                 onCenter={onCenter}
                 onRight={onRight}
+                onToggleGlass={onToggleGlass}
+                glassEnabled={glassEnabled}
               />
             )}
           />
           <CurvedBottomBar.Screen
-            name="Tab4"
+            name="Profiles"
             component={() => (
               <RenderScreen
                 onDown={onDown}
@@ -192,6 +219,8 @@ const ThemeScreen = () => {
                 onLeft={onLeft}
                 onCenter={onCenter}
                 onRight={onRight}
+                onToggleGlass={onToggleGlass}
+                glassEnabled={glassEnabled}
               />
             )}
             position="RIGHT"
@@ -199,7 +228,7 @@ const ThemeScreen = () => {
         </CurvedBottomBar.Navigator>
       </View>
     );
-  }, [position, type]);
+  }, [position, type, glassEnabled]);
 
   return main;
 };

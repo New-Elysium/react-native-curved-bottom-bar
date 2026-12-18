@@ -13,5 +13,7 @@ module.exports = {
         },
       },
     ],
+    // Must be last: https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/getting-started
+    'react-native-reanimated/plugin',
   ],
 };

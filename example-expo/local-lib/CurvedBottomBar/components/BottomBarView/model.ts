@@ -18,6 +18,25 @@ type CircleRenderProps = {
 };
 
 /**
+ * Configuration for the Liquid Glass pill rendered behind the active tab
+ * (see the `glassTabEffect` prop).
+ */
+export interface GlassTabEffectConfig {
+  /** Variant of the Liquid Glass material. Defaults to `'regular'`. */
+  style?: GlassEffectStyle;
+  /** Height of the pill in unscaled pixels. Defaults to `36`. */
+  height?: number;
+  /** Corner radius of the pill. Defaults to `height / 2` (capsule shape). */
+  borderRadius?: number;
+  /**
+   * Background color used when the native glass material is unavailable
+   * (non-iOS, iOS < 26, or `expo-glass-effect` not installed).
+   * Defaults to `'rgba(120,120,128,0.2)'`.
+   */
+  fallbackColor?: string;
+}
+
+/**
  * Props for CurvedBottomBar.Navigator and CurvedBottomBarExpo.Navigator.
  *
  * height is clamped to [50, 90] and circleWidth to [50, 60] at runtime;
@@ -50,6 +69,40 @@ export interface NavigatorBottomBarProps {
   enableGlassEffect?: boolean;
   /** Variant of the Liquid Glass material to use. Defaults to `'regular'`. */
   glassEffectStyle?: GlassEffectStyle;
+  /**
+   * Animation type for tab transitions. Defaults to `'fade'`. Set to `'none'`
+   * to disable animations.
+   */
+  animation?: 'fade' | 'shift' | 'none';
+  /** Duration of the tab transition animation in milliseconds. Defaults to `250`.
+   * Only applies when `animation` is not `'none'`.
+   */
+  animationDuration?: number;
+  /**
+   * Animated tab indicator config. When provided, a smooth animated indicator
+   * slides to the active tab. Pass `true` for defaults or an object to customize.
+   */
+  animatedIndicator?:
+    | boolean
+    | {
+        color?: string;
+        height?: number;
+        borderRadius?: number;
+        bottomOffset?: number;
+      };
+  /**
+   * Renders an Apple Liquid Glass "pill" (iOS 26+) behind the active tab
+   * that slides from tab to tab as the user navigates, similar to the
+   * selection effect in iOS 26 and WhatsApp's glass tab bar. Pass `true`
+   * for defaults or an object to customize the pill.
+   *
+   * The native material requires the optional peer dependency
+   * `expo-glass-effect` and iOS 26+. On unsupported platforms the pill falls
+   * back to a translucent `View` (see `fallbackColor`), so the effect
+   * degrades gracefully. This prop is independent of `enableGlassEffect`,
+   * which applies the glass material to the whole bar background.
+   */
+  glassTabEffect?: boolean | GlassTabEffectConfig;
   /**
    * Rendering implementation forwarded to `@react-navigation/bottom-tabs`.
    *

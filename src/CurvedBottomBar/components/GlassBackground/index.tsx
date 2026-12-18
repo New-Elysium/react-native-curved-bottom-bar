@@ -58,6 +58,14 @@ const isIOS26OrLater = (): boolean => {
 export const isLiquidGlassAvailable = (): boolean =>
   Boolean(GlassViewImpl) && isIOS26OrLater();
 
+/**
+ * Returns the `expo-glass-effect` `GlassView` component when the optional peer
+ * dependency is installed, `undefined` otherwise. Lets other components
+ * (e.g. the glass tab pill) reuse the same native material.
+ */
+export const getGlassViewImpl = (): GlassViewComponent | undefined =>
+  GlassViewImpl;
+
 const GlassBackground: React.FC<GlassBackgroundProps> = ({
   enabled,
   glassEffectStyle,

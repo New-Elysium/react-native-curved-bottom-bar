@@ -21,11 +21,11 @@ bun add @psync/curved-bottom-bar
 Now we need to install the required peer dependencies:
 
 ```js
-npm install @react-navigation/native @react-navigation/bottom-tabs react-native-screens react-native-safe-area-context react-native-svg
+npm install @react-navigation/native @react-navigation/bottom-tabs react-native-screens react-native-safe-area-context react-native-svg react-native-reanimated
 ```
 or
 ```js
-yarn add @react-navigation/native @react-navigation/bottom-tabs react-native-screens react-native-safe-area-context react-native-svg
+yarn add @react-navigation/native @react-navigation/bottom-tabs react-native-screens react-native-safe-area-context react-native-svg react-native-reanimated
 ```
 
 > **React Navigation v7 & v8** — this library works with both
@@ -77,6 +77,10 @@ yarn add @react-navigation/native @react-navigation/bottom-tabs react-native-scr
 | implementation     | 'custom' \| 'native'                                            | No        | Tab bar rendering implementation. Default: `'custom'`. Only honored by React Navigation v8; ignored by v7. Keep `'custom'` to render the curved bar. |
 | enableGlassEffect  | Boolean                                                         | No        | Opt-in to Apple's Liquid Glass material on iOS 26+. See "Liquid Glass" below.       |
 | glassEffectStyle   | 'regular' \| 'clear'                                            | No        | Liquid Glass material variant. Default: `'regular'`                                 |
+| animation          | 'fade' \| 'shift' \| 'none'                                     | No        | Tab transition animation type. Default: `'fade'`                                    |
+| animationDuration  | Number                                                          | No        | Tab transition duration in ms. Default: `250`. Only applies when `animation` ≠ 'none' |
+| animatedIndicator  | Boolean \| { color, height, borderRadius, bottomOffset }         | No        | Animated underline indicator that slides to the active tab                          |
+| glassTabEffect     | Boolean \| { style, height, borderRadius, fallbackColor }        | No        | Liquid Glass pill that slides behind the active tab (iOS 26+, WhatsApp-style). See "Liquid Glass" below. |
 
 
 ### CurvedBottomBar.Screen
@@ -500,5 +504,28 @@ npx expo install expo-glass-effect
   // ...other props
 />
 ```
+
+### Liquid Glass tab pill (`glassTabEffect`)
+
+Separately from the bar background, you can render a **Liquid Glass "pill"**
+behind the active tab that slides from tab to tab as the user navigates —
+the selection effect used in iOS 26 and WhatsApp's glass tab bar.
+
+```tsx
+<CurvedBottomBarExpo.Navigator
+  glassTabEffect                 // or an object: { style: 'regular', height: 40, borderRadius: 20, fallbackColor: 'rgba(120,120,128,0.2)' }
+  // ...other props
+>
+```
+
+- Requires `expo-glass-effect` and iOS 26+ for the native material; on other
+  platforms the pill falls back to a translucent `View` (`fallbackColor`),
+  so the selection effect still reads everywhere.
+- Independent of `enableGlassEffect` (which applies the glass material to the
+  whole bar background). Both can be combined.
+- The pill animates with a spring and hides when a `CIRCLE` tab is active.
+
+> **Note:** `react-native-reanimated` is a required peer dependency for the
+> animated indicator and the glass pill.
 
 [<img src="https://github.com/hoaphantn7604/file-upload/blob/master/document/profile/hoa_phan_dev_banner.png">](https://github.com/hoaphantn7604)

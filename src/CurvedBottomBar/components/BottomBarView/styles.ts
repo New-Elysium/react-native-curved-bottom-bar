@@ -37,4 +37,15 @@ export const styles = StyleSheet.create({
   circleLeft: {
     marginLeft: 25,
   },
+  indicatorContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 6,
+    alignItems: 'center',
+  },
+  indicator: {
+    position: 'absolute',
+    left: 0,
+  },
 });

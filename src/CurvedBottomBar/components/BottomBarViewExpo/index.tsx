@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-shadow */
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  createBottomTabNavigator,
+  type BottomTabNavigationOptions,
+  type BottomTabNavigationProp,
+} from '@react-navigation/bottom-tabs';
+import type { ParamListBase, RouteProp } from '@react-navigation/native';
 import React, {
   useCallback,
   useEffect,
@@ -48,6 +53,8 @@ const BottomBarComponent = React.forwardRef<
     borderWidth = 0,
     enableGlassEffect = false,
     glassEffectStyle = 'regular',
+    animation = 'fade',
+    animationDuration = 250,
   } = props;
 
   const [itemLeft, setItemLeft] = useState<any[]>([]);
@@ -317,9 +324,38 @@ const BottomBarComponent = React.forwardRef<
     // our custom curved SVG tab bar. Forcing the JavaScript-based ('custom')
     // implementation keeps rendering identical to v7. The prop is unknown to
     // (and ignored by) React Navigation 7, so this is safe on both versions.
+
+    // Build screenOptions: if the user passed a function, wrap it so we can
+    // inject defaults. If it's a plain object (or undefined), merge directly.
+    const animatedOptions = {
+      animation: animation === 'none' ? undefined : animation,
+      animationDuration: animation === 'none' ? undefined : animationDuration,
+    };
+
+    let screenOptions:
+      | BottomTabNavigationOptions
+      | ((props: {
+          route: RouteProp<ParamListBase>;
+          navigation: BottomTabNavigationProp<ParamListBase>;
+        }) => BottomTabNavigationOptions)
+      | undefined;
+
+    if (typeof props.screenOptions === 'function') {
+      const userScreenOptions = props.screenOptions;
+      screenOptions = (props) => ({
+        ...userScreenOptions(props),
+        ...animatedOptions,
+      });
+    } else {
+      screenOptions = props.screenOptions
+        ? { ...props.screenOptions, ...animatedOptions }
+        : animatedOptions;
+    }
+
     const navigatorProps = {
       ...props,
       implementation: props.implementation ?? 'custom',
+      screenOptions,
     };
 
     return (
@@ -339,7 +375,7 @@ const BottomBarComponent = React.forwardRef<
         })}
       </Tab.Navigator>
     );
-  }, [MyTabBar, children, props]);
+  }, [MyTabBar, children, props, animation, animationDuration]);
 
   return main;
 });

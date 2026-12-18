@@ -51,6 +51,27 @@ export interface NavigatorBottomBarProps {
   /** Variant of the Liquid Glass material to use. Defaults to `'regular'`. */
   glassEffectStyle?: GlassEffectStyle;
   /**
+   * Animation type for tab transitions. Defaults to `'fade'`. Set to `'none'`
+   * to disable animations.
+   */
+  animation?: 'fade' | 'shift' | 'none';
+  /** Duration of the tab transition animation in milliseconds. Defaults to `250`.
+   * Only applies when `animation` is not `'none'`.
+   */
+  animationDuration?: number;
+  /**
+   * Animated tab indicator config. When provided, a smooth animated indicator
+   * slides to the active tab. Pass `true` for defaults or an object to customize.
+   */
+  animatedIndicator?:
+    | boolean
+    | {
+        color?: string;
+        height?: number;
+        borderRadius?: number;
+        bottomOffset?: number;
+      };
+  /**
    * Rendering implementation forwarded to `@react-navigation/bottom-tabs`.
    *
    * React Navigation 8 renders *native* bottom tabs by default, which would

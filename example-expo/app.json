@@ -16,6 +16,9 @@
     "android": {
       "package": "com.psync.curvedbottombarexpo"
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      "expo-status-bar"
+    ]
   }
 }

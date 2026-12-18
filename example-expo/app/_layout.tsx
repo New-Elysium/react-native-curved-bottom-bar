@@ -1,17 +1,19 @@
 import React from 'react';
 import { CurvedBottomBarExpo } from '@psync/curved-bottom-bar';
-import { useNavigation } from 'expo-router';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
-function CircleButton({ onPress }: { onPress: () => void }) {
-  return (
-    <TouchableOpacity style={styles.circleButton} onPress={onPress}>
-      <Text style={styles.circleButtonText}>+</Text>
-    </TouchableOpacity>
-  );
-}
+type IconName = keyof typeof Ionicons.glyphMap;
 
-function TabBar({
+const TAB_ICONS: Record<string, { icon: IconName; iconActive: IconName }> = {
+  home: { icon: 'home-outline', iconActive: 'home' },
+  search: { icon: 'search-outline', iconActive: 'search' },
+  notifications: { icon: 'notifications-outline', iconActive: 'notifications' },
+  profile: { icon: 'person-outline', iconActive: 'person' },
+};
+
+function CenterButton({
   routeName,
   selectedTab,
   navigate,
@@ -21,136 +23,204 @@ function TabBar({
   navigate: (name: string) => void;
 }) {
   return (
-    <TouchableOpacity style={styles.tabBar} onPress={() => navigate(routeName)}>
-      <Text
-        style={[
-          styles.tabBarText,
-          selectedTab === routeName && styles.tabBarTextActive,
-        ]}
-      >
-        {routeName}
-      </Text>
+    <TouchableOpacity
+      style={styles.circleButton}
+      onPress={() => navigate(routeName)}
+    >
+      <Ionicons
+        name={selectedTab === routeName ? 'chatbubbles' : 'chatbubbles-outline'}
+        size={26}
+        color="white"
+      />
     </TouchableOpacity>
   );
 }
 
 function HomeScreen() {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.screenText}>Home Screen</Text>
+    <View style={[styles.screen, { backgroundColor: '#FFF9F0' }]}>
+      <Ionicons name="home" size={64} color="#FF6B6B" />
+      <Text style={styles.screenTitle}>Home</Text>
+      <Text style={styles.screenSubtitle}>
+        Tap other tabs to see smooth indicator animation
+      </Text>
     </View>
   );
 }
 
-function SettingsScreen() {
+function SearchScreen() {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.screenText}>Settings Screen</Text>
+    <View style={[styles.screen, { backgroundColor: '#F0F9FF' }]}>
+      <Ionicons name="search" size={64} color="#4ECDC4" />
+      <Text style={styles.screenTitle}>Search</Text>
+      <Text style={styles.screenSubtitle}>
+        Animated indicator slides smoothly
+      </Text>
     </View>
   );
 }
 
-function MessagesScreen() {
+function NotificationsScreen() {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.screenText}>Messages Screen</Text>
+    <View style={[styles.screen, { backgroundColor: '#F5F0FF' }]}>
+      <Ionicons name="notifications" size={64} color="#9B59B6" />
+      <Text style={styles.screenTitle}>Notifications</Text>
+      <Text style={styles.screenSubtitle}>
+        Spring-based animation with Reanimated
+      </Text>
     </View>
   );
 }
 
 function ProfileScreen() {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.screenText}>Profile Screen</Text>
+    <View style={[styles.screen, { backgroundColor: '#FFF0F5' }]}>
+      <Ionicons name="person" size={64} color="#E91E63" />
+      <Text style={styles.screenTitle}>Profile</Text>
+      <Text style={styles.screenSubtitle}>No extra animation code needed</Text>
     </View>
   );
 }
 
 export default function RootLayout() {
   return (
-    <CurvedBottomBarExpo.Navigator
-      type="down"
-      height={55}
-      circleWidth={50}
-      bgColor="white"
-      borderTopLeftRight
-      initialRouteName="home"
-      renderCircle={(props) => <CircleButton {...props} />}
-      tabBar={(props) => <TabBar {...props} />}
-    >
-      <CurvedBottomBarExpo.Screen
-        name="home"
-        component={HomeScreen}
-        position="LEFT"
-      />
-      <CurvedBottomBarExpo.Screen
-        name="messages"
-        component={MessagesScreen}
-        position="LEFT"
-      />
-      <CurvedBottomBarExpo.Screen
-        name="center"
-        component={() => null}
-        position="CIRCLE"
-      />
-      <CurvedBottomBarExpo.Screen
-        name="settings"
-        component={SettingsScreen}
-        position="RIGHT"
-      />
-      <CurvedBottomBarExpo.Screen
-        name="profile"
-        component={ProfileScreen}
-        position="RIGHT"
-      />
-    </CurvedBottomBarExpo.Navigator>
+    <View style={styles.container}>
+      <NavigationContainer>
+        <CurvedBottomBarExpo.Navigator
+        type="DOWN"
+        circlePosition="CENTER"
+        height={60}
+        circleWidth={55}
+        bgColor="white"
+        borderTopLeftRight
+        shadowStyle={styles.shadow}
+        initialRouteName="home"
+        animation="fade"
+        animationDuration={300}
+        animatedIndicator={{
+          color: '#FF6B6B',
+          height: 3,
+          borderRadius: 1.5,
+          bottomOffset: 8,
+        }}
+        renderCircle={(props) => <CenterButton {...props} />}
+        tabBar={({ routeName, selectedTab, navigate }) => {
+          const icons = TAB_ICONS[routeName] ?? TAB_ICONS.home;
+          const isActive = selectedTab === routeName;
+
+          return (
+            <TouchableOpacity
+              style={styles.tabBar}
+              onPress={() => navigate(routeName)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.tabIconContainer}>
+                <Ionicons
+                  name={isActive ? icons.iconActive : icons.icon}
+                  size={24}
+                  color={isActive ? '#FF6B6B' : '#8E8E93'}
+                />
+                <Text
+                  style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                >
+                  {routeName.charAt(0).toUpperCase() + routeName.slice(1)}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+      >
+        <CurvedBottomBarExpo.Screen
+          name="home"
+          component={HomeScreen}
+          position="LEFT"
+        />
+        <CurvedBottomBarExpo.Screen
+          name="search"
+          component={SearchScreen}
+          position="LEFT"
+        />
+        <CurvedBottomBarExpo.Screen
+          name="center"
+          component={() => null}
+          position="CIRCLE"
+        />
+        <CurvedBottomBarExpo.Screen
+          name="notifications"
+          component={NotificationsScreen}
+          position="RIGHT"
+        />
+        <CurvedBottomBarExpo.Screen
+          name="profile"
+          component={ProfileScreen}
+          position="RIGHT"
+        />
+      </CurvedBottomBarExpo.Navigator>
+      </NavigationContainer>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
   screen: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5F5F5',
   },
-  screenText: {
-    fontSize: 20,
-    fontWeight: '600',
+  screenTitle: {
+    fontSize: 28,
+    fontWeight: '700',
     color: '#333',
+    marginTop: 16,
+  },
+  screenSubtitle: {
+    fontSize: 14,
+    color: '#888',
+    marginTop: 8,
+  },
+  shadow: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
   },
   circleButton: {
     width: 55,
     height: 55,
     borderRadius: 27.5,
-    backgroundColor: '#007AFF',
+    backgroundColor: '#FF6B6B',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 45,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  circleButtonText: {
-    fontSize: 30,
-    color: 'white',
-    fontWeight: '300',
+    marginBottom: 50,
+    shadowColor: '#FF6B6B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
   },
   tabBar: {
     flex: 1,
-    height: 30,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: 8,
   },
-  tabBarText: {
-    fontSize: 12,
+  tabIconContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabLabel: {
+    fontSize: 10,
+    color: '#8E8E93',
+    marginTop: 2,
     fontWeight: '500',
-    color: 'gray',
   },
-  tabBarTextActive: {
-    color: '#007AFF',
+  tabLabelActive: {
+    color: '#FF6B6B',
     fontWeight: '700',
   },
 });

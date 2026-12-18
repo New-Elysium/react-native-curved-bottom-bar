@@ -9,6 +9,7 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -51,6 +52,23 @@ const INDICATOR_SPRING_CONFIG = {
 };
 
 type TabPosition = { x: number; width: number };
+
+type IndicatorAction =
+  | { kind: 'hide' }
+  | { kind: 'move'; position: TabPosition };
+
+const IndicatorFlusher = ({
+  trigger,
+  flush,
+}: {
+  trigger: number;
+  flush: () => void;
+}) => {
+  useLayoutEffect(() => {
+    flush();
+  }, [trigger, flush]);
+  return null;
+};
 
 const BottomBarComponent = React.forwardRef<
   ICurvedBottomBarRef,
@@ -149,6 +167,7 @@ const BottomBarComponent = React.forwardRef<
   const tabLocalLayoutsRef = useRef<
     Record<string, Record<string, TabPosition>>
   >({});
+  const pendingIndicatorActionRef = useRef<IndicatorAction | null>(null);
 
   const indicatorX = useSharedValue(0);
   const indicatorW = useSharedValue(60);
@@ -224,6 +243,19 @@ const BottomBarComponent = React.forwardRef<
   const hideIndicator = useCallback(() => {
     indicatorOpacity.value = withTiming(0, { duration: 150 });
   }, [indicatorOpacity]);
+
+  const flushPendingIndicator = useCallback(() => {
+    const action = pendingIndicatorActionRef.current;
+    if (!action) {
+      return;
+    }
+    pendingIndicatorActionRef.current = null;
+    if (action.kind === 'hide') {
+      hideIndicator();
+    } else {
+      animateIndicatorTo(action.position);
+    }
+  }, [animateIndicatorTo, hideIndicator]);
 
   const applyTabPosition = useCallback(
     (navIndex: number | undefined, position: TabPosition) => {
@@ -435,11 +467,14 @@ const BottomBarComponent = React.forwardRef<
         if (focusedTab === circleTabName) {
           // The circle button is the active tab — there is no side tab to
           // highlight, so fade the indicator / glass pill out.
-          hideIndicator();
+          pendingIndicatorActionRef.current = { kind: 'hide' };
         } else {
           const position = tabPositionsRef.current[currentNavIndex];
           if (position) {
-            animateIndicatorTo(position);
+            pendingIndicatorActionRef.current = {
+              kind: 'move',
+              position,
+            };
           }
           // Otherwise the tab hasn't been measured yet; its onLayout handler
           // will snap the indicator into place.
@@ -489,13 +524,11 @@ const BottomBarComponent = React.forwardRef<
     [
       _renderButtonCenter,
       _renderTabIcon,
-      animateIndicatorTo,
       animatedIndicator,
       circlePosition,
       circleTabName,
       getCircleWidth,
       glassPillEnabled,
-      hideIndicator,
       itemLeft,
       itemRight,
     ]
@@ -536,6 +569,10 @@ const BottomBarComponent = React.forwardRef<
             </View>
           )}
           {renderPosition(props)}
+          <IndicatorFlusher
+            trigger={props.state?.index ?? 0}
+            flush={flushPendingIndicator}
+          />
           {animatedIndicator && (
             <View
               style={[
@@ -564,6 +601,7 @@ const BottomBarComponent = React.forwardRef<
     [
       maxWidth,
       renderPosition,
+      flushPendingIndicator,
       type,
       getTabbarHeight,
       glassPillEnabled,
